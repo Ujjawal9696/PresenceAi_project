@@ -1,0 +1,18 @@
+#utilities
+numpy
+pandas
+#face recognition
+scikit-learn
+dlib-bin
+#github se face recognition models install krne k liye
+git+https://github.com/ageitgey/face_recognition_models
+setuptools<70.0.0
+#database
+supabase
+bcrypt
+#qr code generator
+segno
+#image processing
+pillow
+#deployment & frontend
+streamlit
