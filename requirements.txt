@@ -16,3 +16,9 @@ segno
 pillow
 #deployment & frontend
 streamlit
+
+
+#file ko edit wahera add krna hai
+librosa
+#voice recognition
+resemblyzer
