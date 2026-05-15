@@ -1,4 +1,13 @@
-import streamlit as st
+try:
+    import streamlit as st
+except Exception:  # pragma: no cover - provide a lightweight fallback for editors/linters
+    # Provide a minimal stub so linters/IDEs don't flag unresolved import
+    from types import SimpleNamespace
+
+    def _missing(*args, **kwargs):
+        raise ImportError("streamlit is required to run this component")
+
+    st = SimpleNamespace(markdown=_missing)
 
 
 def subject_card(name, code, section, stats=None, footer_callback=None):
