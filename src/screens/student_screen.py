@@ -22,24 +22,21 @@ def student_dashboard():
         header_dashboard()
     with c2:
         st.subheader(f"""Welcome, {student_data['name']} """)
-        if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
+        if st.button("Logout", type='secondary', key='logout_btn', shortcut="control+backspace"):
             st.session_state['is_logged_in'] = False
             del st.session_state.student_data 
             st.rerun()
 
-
     st.space()
 
-    c1, c2 =st.columns(2)
+    c1, c2 = st.columns(2)
     with c1:
         st.header('Your Enrolled Subjects')
     with c2:
-        if st.button('Enroll in Subject', type='primary', width='stretch'):
+        if st.button('Enroll in Subject', type='primary', width='stretch', key='enroll_subject_btn'):
             enroll_dialog()
 
-
     st.divider()
-
 
     with st.spinner('Loading your enrolled subjects..'):
         subjects = get_student_subjects(student_id)
@@ -49,36 +46,31 @@ def student_dashboard():
 
     for log in logs:
         sid = log['subject_id']
-
         if sid not in stats_map:
-            stats_map[sid] = {"total":0, "attended": 0}
-
-        stats_map[sid]['total'] +=1
-
+            stats_map[sid] = {"total": 0, "attended": 0}
+        stats_map[sid]['total'] += 1
         if log.get('is_present'):
             stats_map[sid]['attended'] += 1
-
 
     cols = st.columns(2)
     for i, sub_node in enumerate(subjects):
         sub = sub_node['subjects']
         sid = sub['subject_id']
 
+        stats = stats_map.get(sid, {"total": 0, "attended": 0})
 
-        stats = stats_map.get(sid,{"total":0, "attended": 0} )
-        def unenroll_button():
-                if st.button("Unenroll from tihs course", type='tertiary', width='stretch', icon=':material/delete_forever:'):
-                    unenroll_student_to_subject(student_id, sid)
-                    st.toast(f"Unenrolled from {sub['name']} successfully!")
-                    st.rerun()
+        def unenroll_button(current_sid=sid, current_sub=sub):
+            if st.button("Unenroll from this course", type='tertiary', width='stretch', key=f'unenroll_{current_sid}'):
+                unenroll_student_to_subject(student_id, current_sid)
+                st.toast(f"Unenrolled from {current_sub['name']} successfully!")
+                st.rerun()
 
         with cols[i % 2]:
-
             subject_card(
-                name = sub['name'],
-                code =sub['subject_code'],
-                section = sub['section'],
-                stats = [
+                name=sub['name'],
+                code=sub['subject_code'],
+                section=sub['section'],
+                stats=[
                     ('📅', 'Total', stats['total']),
                     ('✅', 'Attended', stats['attended']),
                 ],
@@ -88,11 +80,8 @@ def student_dashboard():
 
 
 def student_screen():
-
-
     style_background_dashboard()
     style_base_layout()
-
 
     if "student_data" in st.session_state:
         student_dashboard()
@@ -102,7 +91,7 @@ def student_screen():
     with c1:
         header_dashboard()
     with c2:
-        if st.button("Go back to Home", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
+        if st.button("Go back to Home", type='secondary', key='back_home_btn', shortcut="control+backspace"):
             st.session_state['login_type'] = None
             st.rerun()
 
@@ -121,13 +110,13 @@ def student_screen():
 
             if num_faces == 0:
                 st.warning('Face not found!')
-            elif num_faces >1:
+            elif num_faces > 1:
                 st.warning('Multiple faces found')
             else:
                 if detected:
                     student_id = list(detected.keys())[0]
                     all_students = get_all_students()
-                    student = next((s for s in all_students if s['student_id']==student_id), None)
+                    student = next((s for s in all_students if s['student_id'] == student_id), None)
 
                     if student:
                         st.session_state.is_logged_in = True
@@ -139,27 +128,26 @@ def student_screen():
                 else:
                     st.info('Face not recognized! You might be a new student!')
                     show_registration = True
+
     if show_registration:
         with st.container(border=True):
             st.header('Register new Profile')
             new_name = st.text_input("Enter your name", placeholder='E.g. Hamza Rizvi')
 
             st.subheader('Optional : Voice Enrollment')
-            st.info("Enroll your for voice only attendance")
-
+            st.info("Enroll your voice for voice only attendance")
 
             audio_data = None
-
             try:
-                audio_data = st.audio_input('Record a short phrase like I am present, My name is Akash.')
+                audio_data = st.audio_input('Record a short phrase like: I am present, My name is Akash.')
             except Exception:
-                st.error('Audio Data failed!')
+                st.error('Audio input failed!')
 
-            if st.button('Create Account', type='primary'):
+            if st.button('Create Account', type='primary', key='create_account_btn'):
                 if new_name:
                     with st.spinner('Creating profile..'):
                         img = np.array(Image.open(photo_source))
-                        encodings= get_face_embeddings(img)
+                        encodings = get_face_embeddings(img)
                         if encodings:
                             face_emb = encodings[0].tolist()
 
@@ -178,11 +166,8 @@ def student_screen():
                                 time.sleep(1)
                                 st.rerun()
                         else:
-                            st.error('Couldnt capture your facial features for registration')
-
+                            st.error('Could not capture your facial features for registration')
                 else:
                     st.warning('Please enter your name!')
 
-
-        
     footer_dashboard()

@@ -1,3 +1,4 @@
+streamlit
 #utilities
 numpy
 pandas
@@ -14,8 +15,7 @@ bcrypt
 segno
 #image processing
 pillow
-#deployment & frontend
-streamlit
+
 
 
 #file ko edit wahera add krna hai
