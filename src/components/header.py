@@ -22,7 +22,7 @@ def header_home():
                     letter-spacing: -0.04em;
                     line-height: 1;
                     color: #0F172A;
-                ">PRESENCE<span style="color: #2563EB;">AI</span></div>
+                ">SNAP<span style="color: #2563EB;">CLASS</span></div>
                 <div style="
                     font-family: 'Plus Jakarta Sans', sans-serif;
                     font-size: 0.9rem;
@@ -53,7 +53,7 @@ def header_dashboard():
                     letter-spacing: -0.03em;
                     line-height: 1;
                     color: #0F172A;
-                ">PRESENCE<span style="color: #2563EB;">AI</span></div>
+                ">SNAP<span style="color: #2563EB;">CLASS</span></div>
                 <div style="
                     font-family: 'Plus Jakarta Sans', sans-serif;
                     font-size: 0.72rem;

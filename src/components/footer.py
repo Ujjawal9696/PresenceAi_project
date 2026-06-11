@@ -14,7 +14,7 @@ def footer_home():
                 font-size: 0.82rem;
                 color: #94A3B8;
             ">
-                Made with ❤️ &nbsp;·&nbsp; PresenceAI &nbsp;·&nbsp; Smart Attendance
+                Made with ❤️ &nbsp;·&nbsp; SnapClass &nbsp;·&nbsp; Smart Attendance
             </span>
         </div>
     """, unsafe_allow_html=True)
@@ -33,7 +33,7 @@ def footer_dashboard():
                 font-size: 0.78rem;
                 color: #CBD5E1;
             ">
-                PresenceAI &nbsp;·&nbsp; Powered by AI
+                SnapClass &nbsp;·&nbsp; Powered by AI
             </span>
         </div>
     """, unsafe_allow_html=True)
