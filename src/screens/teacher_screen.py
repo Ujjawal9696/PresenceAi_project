@@ -20,11 +20,24 @@ import pandas as pd
 
 from src.database.config import supabase
 
-
 from src.components.dialog_voice_attendance import voice_attendance_dialog
 
-def teacher_screen():
 
+def _get_valid_teacher_data():
+    """Returns teacher_data dict if valid, else None"""
+    data = st.session_state.get('teacher_data')
+    if data is None:
+        return None
+    if isinstance(data, list):
+        data = data[0] if data else None
+        if data:
+            st.session_state.teacher_data = data
+    if not isinstance(data, dict):
+        return None
+    return data
+
+
+def teacher_screen():
     style_background_dashboard()
     style_base_layout()
 
@@ -37,22 +50,20 @@ def teacher_screen():
 
 
 def teacher_dashboard():
-    # Session state check
-    if 'teacher_data' not in st.session_state:
+    teacher_data = _get_valid_teacher_data()
+
+    if not teacher_data:
         st.warning("Session expired. Please log in again.")
         st.session_state['is_logged_in'] = False
+        st.session_state.pop('teacher_data', None)
         st.rerun()
         return
 
-    teacher_data = st.session_state.teacher_data
-
-    # teacher_id key check
     teacher_id = teacher_data.get('teacher_id')
     if not teacher_id:
         st.error("Teacher data is incomplete. Please log in again.")
         st.session_state['is_logged_in'] = False
-        if 'teacher_data' in st.session_state:
-            del st.session_state.teacher_data
+        st.session_state.pop('teacher_data', None)
         st.rerun()
         return
 
@@ -63,7 +74,7 @@ def teacher_dashboard():
         st.subheader(f"""Welcome, {teacher_data['name']} """)
         if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
             st.session_state['is_logged_in'] = False
-            del st.session_state.teacher_data 
+            st.session_state.pop('teacher_data', None)
             st.rerun()
 
     st.space()
@@ -103,13 +114,13 @@ def teacher_dashboard():
 
 
 def teacher_tab_take_attendance():
-    # Session guard
-    if 'teacher_data' not in st.session_state or not st.session_state.teacher_data.get('teacher_id'):
+    teacher_data = _get_valid_teacher_data()
+    if not teacher_data or not teacher_data.get('teacher_id'):
         st.warning("Session expired. Please log in again.")
         st.rerun()
         return
 
-    teacher_id = st.session_state.teacher_data.get('teacher_id')
+    teacher_id = teacher_data.get('teacher_id')
     st.header('Take AI Attendance')
 
     if 'attendance_images' not in st.session_state:
@@ -120,7 +131,7 @@ def teacher_tab_take_attendance():
     if not subjects:
         st.warning('You havent created any subjects yet! Please create one to begin!')
         return
-    
+
     subject_options = {f"{s['name']} - {s['subject_code']}": s['subject_id'] for s in subjects}
 
     col1, col2 = st.columns([3, 1], vertical_alignment='bottom')
@@ -202,13 +213,13 @@ def teacher_tab_take_attendance():
 
 
 def teacher_tab_manage_subjects():
-    # Session guard
-    if 'teacher_data' not in st.session_state or not st.session_state.teacher_data.get('teacher_id'):
+    teacher_data = _get_valid_teacher_data()
+    if not teacher_data or not teacher_data.get('teacher_id'):
         st.warning("Session expired. Please log in again.")
         st.rerun()
         return
 
-    teacher_id = st.session_state.teacher_data.get('teacher_id')
+    teacher_id = teacher_data.get('teacher_id')
     col1, col2 = st.columns(2)
     with col1:
         st.header('Manage Subjects', width='stretch')
@@ -224,6 +235,7 @@ def teacher_tab_manage_subjects():
                 ("🫂", "Students", sub['total_students']),
                 ("🕰️", "Classes", sub['total_classes']),
             ]
+
             def share_btn(current_sub=sub):
                 if st.button(f"Share Code: {current_sub['name']}", key=f"share_{current_sub['subject_code']}"):
                     share_subject_dialog(current_sub['name'], current_sub['subject_code'])
@@ -243,19 +255,18 @@ def teacher_tab_manage_subjects():
 def teacher_tab_attendance_records():
     st.header('Attendance Records')
 
-    # Session guard
-    if 'teacher_data' not in st.session_state or not st.session_state.teacher_data.get('teacher_id'):
+    teacher_data = _get_valid_teacher_data()
+    if not teacher_data or not teacher_data.get('teacher_id'):
         st.warning("Session expired. Please log in again.")
         st.rerun()
         return
 
-    teacher_id = st.session_state.teacher_data.get('teacher_id')
-
+    teacher_id = teacher_data.get('teacher_id')
     records = get_attendance_for_teacher(teacher_id)
 
     if not records:
         return
-    
+
     data = []
 
     for r in records:
@@ -288,19 +299,21 @@ def teacher_tab_attendance_records():
         summary.sort_values(by='ts_group', ascending=False)
         [['Time', 'Subject', 'Subject Code', 'Attendance Stats']]
     )
-    
+
     st.dataframe(display_df, width='stretch', hide_index=True)
 
 
 def login_teacher(username, password):
     if not username or not password:
         return False
-    
+
     teacher = teacher_login(username, password)
 
     if teacher:
         st.session_state.user_role = 'teacher'
-        st.session_state.teacher_data = teacher
+        # teacher_login returns a dict directly
+        teacher_record = teacher[0] if isinstance(teacher, list) else teacher
+        st.session_state.teacher_data = teacher_record
         st.session_state.is_logged_in = True
         return True
 
@@ -351,7 +364,7 @@ def register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_
         return False, "Username already taken"
     if teacher_pass != teacher_pass_confirm:
         return False, "Password doesn't match"
-    
+
     try:
         create_teacher(teacher_username, teacher_pass, teacher_name)
         return True, "Successfully Created! Login Now"

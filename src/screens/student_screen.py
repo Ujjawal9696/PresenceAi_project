@@ -14,23 +14,37 @@ import time
 from src.components.dialog_enroll import enroll_dialog
 from src.components.subject_card import subject_card
 
+
+def _get_valid_student_data():
+    """Returns student_data dict if valid, else None"""
+    data = st.session_state.get('student_data')
+    if data is None:
+        return None
+    # agar list aa gayi to pehla element lo
+    if isinstance(data, list):
+        data = data[0] if data else None
+        if data:
+            st.session_state.student_data = data  # fix in place
+    if not isinstance(data, dict):
+        return None
+    return data
+
+
 def student_dashboard():
-    # Session state check
-    if 'student_data' not in st.session_state:
+    student_data = _get_valid_student_data()
+
+    if not student_data:
         st.warning("Session expired. Please log in again.")
         st.session_state['is_logged_in'] = False
+        st.session_state.pop('student_data', None)
         st.rerun()
         return
 
-    student_data = st.session_state.student_data
-
-    # student_id key check
     student_id = student_data.get('student_id')
     if not student_id:
         st.error("Student data is incomplete. Please log in again.")
         st.session_state['is_logged_in'] = False
-        if 'student_data' in st.session_state:
-            del st.session_state.student_data
+        st.session_state.pop('student_data', None)
         st.rerun()
         return
 
@@ -41,7 +55,7 @@ def student_dashboard():
         st.subheader(f"""Welcome, {student_data['name']} """)
         if st.button("Logout", type='secondary', key='logout_btn', shortcut="control+backspace"):
             st.session_state['is_logged_in'] = False
-            del st.session_state.student_data 
+            st.session_state.pop('student_data', None)
             st.rerun()
 
     st.space()
@@ -133,7 +147,7 @@ def student_screen():
     if "student_data" in st.session_state:
         student_dashboard()
         return
-    
+
     c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
     with c1:
         header_dashboard()
@@ -145,7 +159,7 @@ def student_screen():
     st.header('Login using FaceID', text_alignment='center')
     st.space()
     st.space()
-    
+
     show_registration = False
     photo_source = st.camera_input("Position your face in the center")
 
@@ -176,7 +190,7 @@ def student_screen():
                     if student:
                         st.session_state.is_logged_in = True
                         st.session_state.user_role = 'student'
-                        st.session_state.student_data = student
+                        st.session_state.student_data = student  # already a dict
                         st.toast(f"Welcome Back {student['name']}")
                         time.sleep(1)
                         st.rerun()
@@ -208,7 +222,9 @@ def student_screen():
                                 train_classifier()
                                 st.session_state.is_logged_in = True
                                 st.session_state.user_role = 'student'
-                                st.session_state.student_data = response_data[0]
+                                # response_data is a list, take first element
+                                student_record = response_data[0] if isinstance(response_data, list) else response_data
+                                st.session_state.student_data = student_record
                                 st.session_state.pop('pending_voice_audio', None)
                                 st.toast(f'Profile Created! Hi {new_name}!')
                                 time.sleep(1)
