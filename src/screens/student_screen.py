@@ -15,8 +15,25 @@ from src.components.dialog_enroll import enroll_dialog
 from src.components.subject_card import subject_card
 
 def student_dashboard():
+    # Session state check
+    if 'student_data' not in st.session_state:
+        st.warning("Session expired. Please log in again.")
+        st.session_state['is_logged_in'] = False
+        st.rerun()
+        return
+
     student_data = st.session_state.student_data
-    student_id = student_data['student_id']
+
+    # student_id key check
+    student_id = student_data.get('student_id')
+    if not student_id:
+        st.error("Student data is incomplete. Please log in again.")
+        st.session_state['is_logged_in'] = False
+        if 'student_data' in st.session_state:
+            del st.session_state.student_data
+        st.rerun()
+        return
+
     c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
     with c1:
         header_dashboard()
@@ -100,7 +117,7 @@ def voice_enrollment_section(student_data):
             voice_emb = get_voice_embedding(audio_data.read())
 
             if voice_emb:
-                update_student_voice(student_data['student_id'], voice_emb)
+                update_student_voice(student_data.get('student_id'), voice_emb)
                 st.session_state.student_data['voice_embedding'] = voice_emb
                 st.toast('Voice profile saved successfully!')
                 time.sleep(1)
