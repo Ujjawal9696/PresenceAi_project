@@ -12,17 +12,15 @@ def main():
         page_icon="https://i.ibb.co/YTYGn5qV/logo.png"
     )
 
-    # ✅ Sabse pehle saare session state initialize karo
     if 'login_type' not in st.session_state:
         st.session_state['login_type'] = None
     if 'is_logged_in' not in st.session_state:
         st.session_state['is_logged_in'] = False
     if 'user_role' not in st.session_state:
         st.session_state['user_role'] = None
-    if 'student_data' not in st.session_state:
-        st.session_state['student_data'] = None
-    if 'teacher_data' not in st.session_state:
-        st.session_state['teacher_data'] = None
+
+    # student_data aur teacher_data initialize MAT karo
+    # warna "in st.session_state" check hamesha True return karega
 
     match st.session_state['login_type']:
         case 'teacher':
