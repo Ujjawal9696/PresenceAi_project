@@ -8,7 +8,7 @@ from PIL import Image
 import numpy as np
 from src.pipeline.face_pipeline import predict_attendance, get_face_embeddings, train_classifier
 from src.pipeline.voice_pipeline import get_voice_embedding
-from src.database.db import get_all_students, create_student, get_student_subjects, get_student_attendance, unenroll_student_to_subject
+from src.database.db import get_all_students, create_student, get_student_subjects, get_student_attendance, unenroll_student_to_subject, update_student_voice
 import time
 
 from src.components.dialog_enroll import enroll_dialog
@@ -76,7 +76,37 @@ def student_dashboard():
                 ],
                 footer_callback=unenroll_button
             )
+
+    voice_enrollment_section(student_data)
     footer_dashboard()
+
+
+def voice_enrollment_section(student_data):
+    st.divider()
+    st.header('Voice Enrollment')
+
+    has_voice = bool(student_data.get('voice_embedding'))
+
+    if has_voice:
+        st.success("✅ Your voice is enrolled for voice-based attendance.")
+        st.caption("You can re-record below to update your voice profile.")
+    else:
+        st.info("Enroll your voice to enable voice-based attendance.")
+
+    audio_data = st.audio_input('Record a short phrase like: I am present, My name is Akash.')
+
+    if audio_data and st.button('Save Voice Profile', type='primary', key='enroll_voice_btn'):
+        with st.spinner('Processing your voice..'):
+            voice_emb = get_voice_embedding(audio_data.read())
+
+            if voice_emb:
+                update_student_voice(student_data['student_id'], voice_emb)
+                st.session_state.student_data['voice_embedding'] = voice_emb
+                st.toast('Voice profile saved successfully!')
+                time.sleep(1)
+                st.rerun()
+            else:
+                st.error('Could not process your voice. Please try again.')
 
 
 def student_screen():
@@ -101,6 +131,14 @@ def student_screen():
     
     show_registration = False
     photo_source = st.camera_input("Position your face in the center")
+
+    st.divider()
+    with st.container(border=True):
+        st.subheader('Optional : Voice Enrollment')
+        st.info("Enroll your voice for voice only attendance")
+        audio_data = st.audio_input('Record a short phrase like: I am present, My name is Akash.')
+        if audio_data:
+            st.session_state['pending_voice_audio'] = audio_data
 
     if photo_source:
         img = np.array(Image.open(photo_source))
@@ -134,15 +172,6 @@ def student_screen():
             st.header('Register new Profile')
             new_name = st.text_input("Enter your name", placeholder='E.g. Hamza Rizvi')
 
-            st.subheader('Optional : Voice Enrollment')
-            st.info("Enroll your voice for voice only attendance")
-
-            audio_data = None
-            try:
-                audio_data = st.audio_input('Record a short phrase like: I am present, My name is Akash.')
-            except Exception:
-                st.error('Audio input failed!')
-
             if st.button('Create Account', type='primary', key='create_account_btn'):
                 if new_name:
                     with st.spinner('Creating profile..'):
@@ -152,8 +181,9 @@ def student_screen():
                             face_emb = encodings[0].tolist()
 
                             voice_emb = None
-                            if audio_data:
-                                voice_emb = get_voice_embedding(audio_data.read())
+                            pending_audio = st.session_state.get('pending_voice_audio')
+                            if pending_audio:
+                                voice_emb = get_voice_embedding(pending_audio.read())
 
                             response_data = create_student(new_name, face_embedding=face_emb, voice_embedding=voice_emb)
 
@@ -162,6 +192,7 @@ def student_screen():
                                 st.session_state.is_logged_in = True
                                 st.session_state.user_role = 'student'
                                 st.session_state.student_data = response_data[0]
+                                st.session_state.pop('pending_voice_audio', None)
                                 st.toast(f'Profile Created! Hi {new_name}!')
                                 time.sleep(1)
                                 st.rerun()

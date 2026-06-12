@@ -51,6 +51,11 @@ def create_student(student_name, face_embedding=None, voice_embedding=None):
     return response.data
 
 
+def update_student_voice(student_id, voice_embedding):
+    response = supabase.table("students").update({"voice_embedding": voice_embedding}).eq("student_id", student_id).execute()
+    return response.data
+
+
 def create_subject(code, name, section, teacher_id):
     data = {
         "subject_code": code,
@@ -116,4 +121,4 @@ def create_attendance(logs):
 
 def get_attendance_for_teacher(teacher_id):
     response = supabase.table('attendance_logs').select("*, subjects!inner(*)").eq('subjects.teacher_id', teacher_id).execute()
-    return response.data 
+    return response.data
